@@ -6,4 +6,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Log serangan harus terdeteksi
-        run: grep "authorised_keys" contoh-log.txt
+        run: grep "authorized_keys" contoh-log.txt
