@@ -1,9 +1,20 @@
-name: Tes pertama
+name: Test rules
 on: push
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Log serangan harus terdeteksi
-        run: grep "authorized_keys" contoh-log.txt
+
+      - name: Install Wazuh
+        run: |
+          curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | sudo gpg --dearmor -o /usr/share/keyrings/wazuh.gpg
+          echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" | sudo tee /etc/apt/sources.list.d/wazuh.list
+          sudo apt-get update
+          sudo apt-get install -y wazuh-manager=4.14.12-1
+
+      - name: Copy rules to Wazuh
+        run: sudo install -o wazuh -g wazuh -m 660 rules/*.xml /var/ossec/etc/rules/
+
+      - name: Check rules
+        run: sudo /var/ossec/bin/wazuh-analysisd -t
