@@ -1,0 +1,141 @@
+{
+  "name": "ssh-key-response",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "wazuh-alert", "authentication": "headerAuth", "options": {} },
+      "type": "n8n-nodes-base.webhook", "typeVersion": 2.3, "position": [0, 0],
+      "id": "2fda12da-84d5-4558-92e5-09f2f6918082", "name": "Webhook",
+      "webhookId": "5f21a030-f9b4-4540-b51b-4b3e2cf803b0"
+    },
+    {
+      "parameters": {
+        "project": { "__rl": true, "value": "", "mode": "list" },
+        "issueType": { "__rl": true, "value": "", "mode": "list" },
+        "summary": "=[Level {{ $json.body.rule.level }}] SSH key baru di {{ $json.body.agent.name }}",
+        "additionalFields": {
+          "description": "=Alert: {{ $json.body.rule.description }}\nRule: {{ $json.body.rule.id }}\nMITRE: {{ $json.body.rule.mitre.id[0] }}\nMesin: {{ $json.body.agent.name }} ({{ $json.body.agent.ip }})\nUser: {{ $json.body.syscheck.audit?.user?.name }}\nWaktu: {{ $json.body.timestamp }}\nPerubahan: {{ $json.body.syscheck.diff }}"
+        }
+      },
+      "type": "n8n-nodes-base.jira", "typeVersion": 1, "position": [224, 64],
+      "id": "cc418c1e-3095-4c3f-a0bb-7a7764bb74eb", "name": "Create an issue",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": { "__rl": true, "value": "soc-alerts", "mode": "name" },
+        "message": "=🚨 *{{ $('Webhook').first().json.body.rule.description }}*\n*Tiket:* {{ $json.key ? '<https://YOUR_SITE.atlassian.net/browse/' + $json.key + '|' + $json.key + '>' : 'gagal dibuat, cek n8n' }}\n*Level:* {{ $('Webhook').first().json.body.rule.level }}\n*Mesin:* {{ $('Webhook').first().json.body.agent.name }}\n*User:* {{ $('Webhook').first().json.body.syscheck.audit?.user?.name }}\n*File:* {{ $('Webhook').first().json.body.syscheck.path }}\n*Perubahan:* {{ $('Webhook').first().json.body.syscheck.diff }}",
+        "approvalOptions": { "values": { "approvalType": "double", "approveLabel": "Hapus key", "disapproveLabel": "Abaikan" } },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slack", "typeVersion": 2.7, "position": [448, 0],
+      "id": "e18c4c6c-4bd6-4e98-9477-c227d1db05ee", "name": "Send message and wait for response",
+      "webhookId": "8f4e3190-5fa2-4f03-a254-f0310ab88cc4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 4 },
+          "conditions": [
+            {
+              "id": "afd67431-c257-4424-9625-dde780b530d4",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if", "typeVersion": 2.4, "position": [672, 0],
+      "id": "bee7be93-4eb2-43b3-b5f6-dda1c471f44e", "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://WAZUH_HOST:55000/security/user/authenticate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": { "allowUnauthorizedCerts": true }
+      },
+      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.5, "position": [896, -96],
+      "id": "2ba36cbf-bcb9-4e55-a5b3-d45401e32677", "name": "Login Wazuh",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://WAZUH_HOST:55000/active-response?agents_list={{ $('Webhook').first().json.body.agent.id }}",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "Authorization", "value": "=Bearer {{ $json.data.token }}" } ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ command: '!remove-ssh-key', arguments: [ $('Webhook').first().json.body.syscheck.path, ...[...$('Webhook').first().json.body.syscheck.diff.matchAll(/^>.*?(AAAA[A-Za-z0-9+\\/]{36,}={0,3})/gm)].map(m => m[1]) ] }) }}",
+        "options": { "allowUnauthorizedCerts": true }
+      },
+      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.5, "position": [1120, -96],
+      "id": "3f38fa51-acb8-44f1-af83-65d5eb79f344", "name": "Hapus key",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": { "amount": 10 },
+      "type": "n8n-nodes-base.wait", "typeVersion": 1.3, "position": [1344, -96],
+      "id": "2cb37eb1-5b4c-445e-9778-370db6718af7", "name": "Wait",
+      "webhookId": "51bb7a3a-4a24-4690-8b48-074a23c92f17"
+    },
+    {
+      "parameters": {
+        "url": "=https://WAZUH_HOST:55000/syscheck/{{ $('Webhook').first().json.body.agent.id }}?file={{ encodeURIComponent($('Webhook').first().json.body.syscheck.path) }}",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "Authorization", "value": "=Bearer {{ $('Login Wazuh').first().json.data.token }}" } ] },
+        "options": { "allowUnauthorizedCerts": true }
+      },
+      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.5, "position": [1568, -96],
+      "id": "7f4e2651-62e1-4b0b-a6cd-fba51c594a95", "name": "Cek hasil",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "issueComment",
+        "issueKey": "={{ $('Create an issue').first().json.key }}",
+        "comment": "={{ $json.data.affected_items[0]?.sha256 && $json.data.affected_items[0].sha256 === $('Webhook').first().json.body.syscheck.sha256_before ? 'BERHASIL: key dihapus lewat persetujuan Slack. File sudah kembali seperti sebelum kejadian.' : 'PERLU DICEK: perintah hapus sudah dikirim, tapi isi file belum sama seperti sebelum kejadian.' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jira", "typeVersion": 1, "position": [1792, -96],
+      "id": "52161b81-ee6d-440c-99bb-4f9df568d966", "name": "Catat dihapus"
+    },
+    {
+      "parameters": {
+        "resource": "issueComment",
+        "issueKey": "={{ $('Create an issue').first().json.key }}",
+        "comment": "DIABAIKAN: analis memilih Abaikan di Slack. Key tidak dihapus.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jira", "typeVersion": 1, "position": [896, 96],
+      "id": "a863889b-8e26-40f2-b4f7-b52e5d9f5431", "name": "Catat diabaikan"
+    },
+    {
+      "parameters": {
+        "resource": "issueComment",
+        "issueKey": "={{ $('Create an issue').first().json.key }}",
+        "comment": "GAGAL: proses penghapusan error. Key mungkin masih ada, segera cek manual.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jira", "typeVersion": 1, "position": [1408, 208],
+      "id": "cd38f0f8-c444-47f7-ac37-099742054b36", "name": "Catat gagal"
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [ [ { "node": "Create an issue", "type": "main", "index": 0 } ] ] },
+    "Create an issue": { "main": [ [ { "node": "Send message and wait for response", "type": "main", "index": 0 } ] ] },
+    "Send message and wait for response": { "main": [ [ { "node": "If", "type": "main", "index": 0 } ] ] },
+    "If": { "main": [ [ { "node": "Login Wazuh", "type": "main", "index": 0 } ], [ { "node": "Catat diabaikan", "type": "main", "index": 0 } ] ] },
+    "Login Wazuh": { "main": [ [ { "node": "Hapus key", "type": "main", "index": 0 } ], [ { "node": "Catat gagal", "type": "main", "index": 0 } ] ] },
+    "Hapus key": { "main": [ [ { "node": "Wait", "type": "main", "index": 0 } ], [ { "node": "Catat gagal", "type": "main", "index": 0 } ] ] },
+    "Wait": { "main": [ [ { "node": "Cek hasil", "type": "main", "index": 0 } ] ] },
+    "Cek hasil": { "main": [ [ { "node": "Catat dihapus", "type": "main", "index": 0 } ], [ { "node": "Catat gagal", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1", "binaryMode": "separate" }
+}
