@@ -88,7 +88,7 @@ You need a Wazuh 4.14 manager, a Linux agent with Python 3, a host with Docker, 
 3. **Integration script:** on the manager, copy `response/custom-n8n` to `/var/ossec/integrations/`.
 4. **Permissions:** set both scripts to `root:wazuh` and mode `750`.
 5. **n8n:** replace `N8N_HOST` in `n8n/compose.yaml`, run `docker compose up -d`, then import `n8n/ssh-key-response.json`.
-6. **Credentials:** in n8n, add the webhook header `X-Wazuh-Token`, Slack, Jira, and Wazuh API accounts. Replace `WAZUH_HOST` and `YOUR_SITE` in the workflow.
+6. **Credentials:** in n8n, add the webhook header `X-Wazuh-Token`, Slack, Jira, and Wazuh API accounts. Select your Jira project and issue type, then replace `WAZUH_HOST` and `YOUR_SITE` in the workflow.
 7. **Integration:** fill in `wazuh/integration.xml`, append it to `ossec.conf`, and restart the manager.
 8. Publish the workflow and add a test key on the agent.
 
