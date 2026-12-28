@@ -7,7 +7,7 @@
 
   <rule id="100201" level="12">
     <if_sid>100200</if_sid>
-    <field name="changed_content" type="pcre2">(?m)^>\s*[^#\s]</field>
+    <field name="changed_content" type="pcre2">(?m)^>>\s*[^#\s]</field>
     <description>SSH key added to $(file)</description>
     <mitre>
       <id>T1098.004</id>
