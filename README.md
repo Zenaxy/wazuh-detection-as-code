@@ -100,4 +100,3 @@ The attack tests delete and overwrite `authorized_keys`. Run them only on a disp
 - The Slack buttons open an n8n link. The ticket records the decision, but not who made it.
 - If the file changes again before the check, the ticket asks for a manual review.
 - The lab uses plain HTTP for n8n and a self-signed Wazuh certificate. Use trusted HTTPS certificates in production.
-- The workflow messages and node names are in Indonesian.
