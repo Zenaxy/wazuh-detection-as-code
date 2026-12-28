@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Wazuh active response: remove given SSH keys from one authorized_keys file."""
+import json, os, pwd, re, sys, time
+
+LOG = open("/var/ossec/logs/active-responses.log", "a")
+
+
+def finish(code, message):
+    now = time.strftime("%Y/%m/%d %H:%M:%S")
+    LOG.write(f"{now} remove-ssh-key: {message}\n")
+    LOG.close()
+    sys.exit(code)
+
+
+# Wazuh sends one JSON line; extra_args is [file path, key, key, ...]
+try:
+    path, *keys = json.loads(sys.stdin.readline())["parameters"]["extra_args"]
+except (ValueError, KeyError, TypeError):
+    finish(1, "invalid input")
+
+# Only authorized_keys files may be touched, and only real key data is accepted
+match = re.fullmatch(r"/root/\.ssh/authorized_keys|/home/([a-z_][a-z0-9_-]*)/\.ssh/authorized_keys", path)
+if not match or not keys or not all(re.fullmatch(r"[A-Za-z0-9+/]{40,}={0,3}", k) for k in keys):
+    finish(1, "rejected: path or key not allowed")
+
+try:
+    # Drop from root to the file owner, so a symlink cannot reach root-only files
+    user = pwd.getpwnam(match[1] or "root")
+    os.setgroups([])
+    os.setegid(user.pw_gid)
+    os.seteuid(user.pw_uid)
+
+    with open(path, "r+", errors="surrogateescape") as f:
+        old = f.readlines()
+        new = [line for line in old if not set(keys) & set(line.split())]
+        f.seek(0)
+        f.writelines(new)
+        f.truncate()
+except (KeyError, OSError) as error:
+    finish(1, f"failed: {error}")
+
+finish(0, f"removed {len(old) - len(new)} line(s) from {path}")

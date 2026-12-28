@@ -1,0 +1,3 @@
+#!/bin/sh
+# Called by wazuh-integratord: $1 = alert file, $2 = token, $3 = n8n webhook URL
+curl -sS -f -m 10 -X POST "$3" -H "Content-Type: application/json" -H "X-Wazuh-Token: $2" --data-binary "@$1"
