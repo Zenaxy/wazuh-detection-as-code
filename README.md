@@ -19,6 +19,10 @@ flowchart TD
     G -- Error --> J[Ticket says the removal failed]
 ```
 
+The same flow in n8n:
+
+![n8n workflow with approval, removal, result check, and failure branches](docs/n8n-workflow.png)
+
 | Tool | Role |
 |---|---|
 | Wazuh 4.14 | Detects the change and runs the removal script |
@@ -77,6 +81,7 @@ To prove that the tests catch mistakes, I broke rule `100201` on purpose in [pul
 | `response/custom-n8n` | Delivers an alert to n8n |
 | `response/remove-ssh-key` | Removes keys on the affected server |
 | `n8n/` | Docker Compose file and workflow |
+| `docs/` | Images for this README |
 | `tests/` | Attack test and removal script test |
 
 ## Setup
