@@ -1,0 +1,10 @@
+<!-- Append to /var/ossec/etc/ossec.conf on the Wazuh manager -->
+<ossec_config>
+  <integration>
+    <name>custom-n8n</name>
+    <hook_url>http://N8N_HOST:5678/webhook/wazuh-alert</hook_url>
+    <api_key>WEBHOOK_TOKEN</api_key>
+    <rule_id>100201,100202</rule_id>
+    <alert_format>json</alert_format>
+  </integration>
+</ossec_config>
