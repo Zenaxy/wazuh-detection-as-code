@@ -18,3 +18,17 @@ jobs:
 
       - name: Check rules
         run: sudo /var/ossec/bin/wazuh-analysisd -t
+        
+      - name: Start Wazuh with the agent config
+        run: |
+          mkdir -p ~/.ssh
+          (echo '<ossec_config>'; sed '/agent_config/d' agent-config/agent.conf; echo '</ossec_config>') | sudo tee -a /var/ossec/etc/ossec.conf
+          sudo /var/ossec/bin/wazuh-control start
+          timeout 300 bash -c 'until sudo grep -q "monitoring scan ended" /var/ossec/logs/ossec.log; do sleep 2; done'
+
+      - name: Attack and check alerts
+        run: bash tests/test_ssh_key.sh
+
+      - name: Show Wazuh log on failure
+        if: failure()
+        run: sudo tail -n 60 /var/ossec/logs/ossec.log
