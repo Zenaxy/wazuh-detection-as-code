@@ -1,1 +1,0 @@
-hacker menambahkan kunci baru ke file authorized_keys
