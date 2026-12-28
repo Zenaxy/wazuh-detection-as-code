@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Wazuh
         run: |
@@ -32,6 +32,9 @@ jobs:
 
       - name: Attack and check alerts
         run: bash tests/test_ssh_key.sh
+
+      - name: Test the key removal script
+        run: bash tests/test_remove_key.sh
 
       - name: Show Wazuh log on failure
         if: failure()
