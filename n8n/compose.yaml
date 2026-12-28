@@ -1,0 +1,17 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.7.6
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - TZ=Asia/Jakarta
+      - GENERIC_TIMEZONE=Asia/Jakarta
+      # Lab only: allows login over plain HTTP. Remove it when n8n is behind HTTPS.
+      - N8N_SECURE_COOKIE=false
+      - WEBHOOK_URL=http://N8N_HOST:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
