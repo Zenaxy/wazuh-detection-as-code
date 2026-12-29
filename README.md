@@ -4,6 +4,18 @@ Detects when someone plants an SSH key on a Linux server, opens a Jira ticket, a
 
 **Why it matters:** an attacker who adds their own key to `authorized_keys` can keep logging in, even after the password is changed ([MITRE ATT&CK T1098.004](https://attack.mitre.org/techniques/T1098/004/)).
 
+## Demo
+
+**1. The analyst gets the alert in Slack and chooses what to do.**
+
+![Slack message with the alert details and the Ignore and Remove key buttons](docs/slack-approval.png)
+
+**2. After approval, the key is removed and the result is written to the Jira ticket.**
+
+<img src="docs/jira-ticket.png" width="500" alt="Jira ticket with the alert details and a comment confirming that the key was removed">
+
+The images come from the lab. The internal IP address is hidden.
+
 ## How it works
 
 ```mermaid
